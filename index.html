@@ -1002,11 +1002,16 @@ var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
   async function showAdmin(){
     if(Admin.ok){showPanel();return}
     if(Store.mode==="none"){setGate("none");return}
-    if(!Store.ready){setGate("loading");return}
     if(Store.mode==="sb"){
-      if(await sbIsAdmin()){Admin.ok=true;showPanel();return}
-      setGate("sblogin");var f0=$("#g-user");if(f0)f0.focus();return;
+      try{
+        if(await sbIsAdmin()){Admin.ok=true;showPanel();return}
+      }catch(e){}
+      if(gateState!=="sblogin"){
+        setGate("sblogin");var f0=$("#g-user");if(f0)f0.focus();
+      }
+      return;
     }
+    if(!Store.ready){setGate("loading");return}
     if(!(await Store.canAdmin())){setGate("denied");return}
     var creds;
     try{creds=await Store.getCreds()}catch(e){setGate("none");return}
