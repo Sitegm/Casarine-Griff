@@ -502,7 +502,7 @@ details.creds form{max-width:420px}
 <script>
 /* ===== SUPABASE: cole aqui os dados do seu projeto (Project Settings > API) ===== */
 var SUPABASE_URL="https://imxjkmubilaazmrdqitx.supabase.co";
-var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlteGprbXViaWxhYXptcmRxaXR4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NjE5OTksImV4cCI6MjExMzAzNzk5OX0.XkwqyGDzoUzbk3qRtyiNUxdIbyDwwwZismof1ESF9Pg";
+var SUPABASE_ANON_KEY="sb_publishable_wWQ7hIydxBCYdjEthLEQKg_dX8J2HS9";
 /* ================================================================================= */
 (function(){
   var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1002,7 +1002,7 @@ var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
   async function showAdmin(){
     if(Admin.ok){showPanel();return}
     if(Store.mode==="none"){setGate("none");return}
-    if(Store.mode==="sb"){
+    if(Store.mode==="sb"||(SB_URL&&SB_KEY&&sbClient())){
       try{
         if(await sbIsAdmin()){Admin.ok=true;showPanel();return}
       }catch(e){}
