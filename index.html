@@ -502,7 +502,7 @@ details.creds form{max-width:420px}
 <script>
 /* ===== SUPABASE: cole aqui os dados do seu projeto (Project Settings > API) ===== */
 var SUPABASE_URL="https://imxjkmubilaazmrdqitx.supabase.co";
-var SUPABASE_ANON_KEY="sb_publishable_wWQ7hIydxBCYdjEthLEQKg_dX8J2HS9";
+var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlteGprbXViaWxhYXptcmRxaXR4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NjE5OTksImV4cCI6MjExMzAzNzk5OX0.XkwqyGDzoUzbk3qRtyiNUxdIbyDwwwZismof1ESF9Pg";
 /* ================================================================================= */
 (function(){
   var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -973,7 +973,9 @@ var SUPABASE_ANON_KEY="sb_publishable_wWQ7hIydxBCYdjEthLEQKg_dX8J2HS9";
           if(sbl){
             var lr=await Store.sb.auth.signInWithPassword({email:u,password:p});
             if(lr.error){Admin.fails++;await sleep(Math.min(Admin.fails,5)*500);err.textContent="E-mail ou senha incorretos.";return}
-            if(!(await sbIsAdmin())){await Store.sb.auth.signOut();err.textContent="Esta conta não tem permissão de administrador.";return}
+            var admCheck=await sbIsAdmin();
+            if(admCheck&&admCheck.error){err.textContent="Não foi possível verificar a permissão na tabela admins (verifique o RLS).";return}
+            if(!admCheck){await Store.sb.auth.signOut();err.textContent="Esta conta não tem permissão de administrador.";return}
             Admin.ok=true;Admin.fails=0;showPanel();
           }else if(setup){
             if(u.length<3){err.textContent="O usuário precisa ter ao menos 3 letras.";return}
@@ -996,15 +998,17 @@ var SUPABASE_ANON_KEY="sb_publishable_wWQ7hIydxBCYdjEthLEQKg_dX8J2HS9";
     try{
       var g=await Store.sb.auth.getSession(),ses=g&&g.data&&g.data.session;if(!ses)return false;
       var r=await Store.sb.from("admins").select("user_id").eq("user_id",ses.user.id).maybeSingle();
+      if(r&&r.error)return {error:r.error};
       return !!(r&&r.data);
-    }catch(e){return false}
+    }catch(e){return {error:e}}
   }
   async function showAdmin(){
     if(Admin.ok){showPanel();return}
     if(Store.mode==="none"){setGate("none");return}
     if(Store.mode==="sb"||(SB_URL&&SB_KEY&&sbClient())){
       try{
-        if(await sbIsAdmin()){Admin.ok=true;showPanel();return}
+        var chk=await sbIsAdmin();
+        if(chk===true){Admin.ok=true;showPanel();return}
       }catch(e){}
       if(gateState!=="sblogin"){
         setGate("sblogin");var f0=$("#g-user");if(f0)f0.focus();
