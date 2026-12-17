@@ -97,10 +97,13 @@ nav ul a:hover{color:var(--pearl)}
 .cyl-scene{perspective:1500px;width:100%;height:min(54vh,460px);margin-top:6rem;display:grid;place-items:center}
 .cyl{position:relative;width:min(56vw,250px);height:100%;transform-style:preserve-3d;will-change:transform}
 .face{position:absolute;inset:0;border-radius:30px;border:1px solid rgba(217,220,225,.28);background:linear-gradient(170deg,#2a2d33 0%,#0e0f12 70%);display:flex;flex-direction:column;justify-content:flex-end;padding:1.4rem;backface-visibility:hidden;overflow:hidden}
-.face::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 15%,rgba(255,255,255,.2),transparent 45%)}
-.face .tag{position:relative;font-size:.66rem;letter-spacing:.34em;text-transform:uppercase;color:var(--chrome)}
-.face h3{position:relative;font-size:2rem;margin-top:.4rem}
-.face svg{position:absolute;top:18%;left:50%;width:46%;transform:translateX(-50%);stroke:rgba(244,245,247,.5);fill:none;stroke-width:.9}
+.face::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 15%,rgba(255,255,255,.2),transparent 45%);z-index:1;pointer-events:none}
+.face::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(5,5,6,.92) 0%,rgba(5,5,6,.35) 48%,rgba(5,5,6,.15) 100%);z-index:0;pointer-events:none}
+.face img.face-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.face .tag,.face h3{position:relative;z-index:2}
+.face .tag{font-size:.66rem;letter-spacing:.34em;text-transform:uppercase;color:var(--chrome)}
+.face h3{font-size:2rem;margin-top:.4rem}
+.face svg{position:absolute;top:18%;left:50%;width:46%;transform:translateX(-50%);stroke:rgba(244,245,247,.5);fill:none;stroke-width:.9;z-index:1}
 .ring-progress{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 2rem);left:50%;transform:translateX(-50%);width:min(240px,60vw);height:1px;background:var(--line)}
 .ring-progress b{display:block;height:100%;width:100%;background:var(--silver);transform-origin:left;transform:scaleX(0)}
 
@@ -520,41 +523,6 @@ var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
     bone:'<svg viewBox="0 0 60 90"><path d="M10 56c0-26 40-26 40 0z"/><path d="M50 56c8 0 12 3 12 6H42M30 32v24"/></svg>'
   };
 
-  /* anel 3D de coleções */
-  var cols=[
-    ["Polos","polo","Clássico que não sai de moda"],
-    ["Camisetas","camiseta","Conforto para todo dia"],
-    ["Bermudas","bermuda","Fim de semana e treino"],
-    ["Moletons","moletom","Estilo para o frio"],
-    ["Tênis","tenis","Do esporte ao casual"],
-    ["Bonés","bone","O detalhe que fecha o look"]
-  ];
-  var cyl=$("#cyl"),n=cols.length,faces=[];
-  cols.forEach(function(c){
-    var f=document.createElement("div");f.className="face";
-    f.innerHTML=icons[c[1]]+'<span class="tag">'+c[2]+'</span><h3>'+c[0]+'</h3>';
-    f.tabIndex=0;f.setAttribute("role","button");f.setAttribute("aria-label","Ver "+c[0]);
-    f.addEventListener("click",function(){goCategory(c[0])});
-    f.addEventListener("keydown",function(e){if(e.key==="Enter")goCategory(c[0])});
-    cyl.appendChild(f);faces.push(f);
-  });
-  function layoutRing(){
-    var w=cyl.offsetWidth,r=Math.round((w/2)/Math.tan(Math.PI/n))+60;
-    faces.forEach(function(f,i){f.style.transform="rotateY("+(i*360/n)+"deg) translateZ("+r+"px)"});
-    cyl.dataset.r=r;
-  }
-  layoutRing();
-
-  /* tilt 3D com mouse */
-  function tilt(el,max){
-    if(reduce||!matchMedia("(hover:hover)").matches)return;
-    el.addEventListener("pointermove",function(e){
-      var b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;
-      el.style.transform="perspective(900px) rotateY("+(x*max)+"deg) rotateX("+(-y*max)+"deg)";
-    });
-    el.addEventListener("pointerleave",function(){el.style.transform=""});
-  }
-
   /* ---------- produtos ---------- */
   var WA="5561995775631";
   var SB_URL=String(SUPABASE_URL||"").trim().replace(/\/+$/,""),SB_KEY=String(SUPABASE_ANON_KEY||"").trim(),SBC=null;
@@ -580,6 +548,61 @@ var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
     if(/^\/_blob\/[0-9a-f]{32}$/.test(u))return u;
     if(SB_URL&&u.indexOf(SB_URL+"/storage/v1/object/public/produtos/")===0&&/^https:\/\/[^\s"'<>]+$/.test(u))return u;
     return "";
+  }
+
+  /* anel 3D de coleções com foto de acordo com cada categoria */
+  var cols=[
+    ["Polos","polo","Clássico que não sai de moda","img/polos.jpg"],
+    ["Camisetas","camiseta","Conforto para todo dia","img/camisetas.jpg"],
+    ["Bermudas","bermuda","Fim de semana e treino","img/bermudas.jpg"],
+    ["Moletons","moletom","Estilo para o frio","img/moletons.jpg"],
+    ["Tênis","tenis","Do esporte ao casual","img/tenis.jpg"],
+    ["Bonés","bone","O detalhe que fecha o look","img/bones.jpg"]
+  ];
+  var cyl=$("#cyl"),n=cols.length,faces=[];
+  function renderRing(){
+    cyl.replaceChildren();faces=[];
+    cols.forEach(function(c){
+      var f=document.createElement("div");f.className="face";
+      var prod=Store.items.find(function(p){return p.categoria===c[0]&&safeSrc(p.foto)});
+      var imgSrc=prod?safeSrc(prod.foto):safeSrc(c[3]);
+      if(imgSrc){
+        var im=document.createElement("img");im.className="face-bg";im.alt=c[0];im.loading="lazy";im.src=imgSrc;
+        im.addEventListener("error",function(){
+          if(im.parentNode)im.remove();
+          if(!f.querySelector("svg")){
+            var wrap=document.createElement("div");wrap.innerHTML=icons[c[1]];
+            if(wrap.firstElementChild)f.insertBefore(wrap.firstElementChild,f.firstChild);
+          }
+        },{once:true});
+        f.appendChild(im);
+      }else{
+        f.insertAdjacentHTML("beforeend",icons[c[1]]);
+      }
+      var tag=document.createElement("span");tag.className="tag";tag.textContent=c[2];
+      var h3=document.createElement("h3");h3.textContent=c[0];
+      f.appendChild(tag);f.appendChild(h3);
+      f.tabIndex=0;f.setAttribute("role","button");f.setAttribute("aria-label","Ver "+c[0]);
+      f.addEventListener("click",function(){goCategory(c[0])});
+      f.addEventListener("keydown",function(e){if(e.key==="Enter")goCategory(c[0])});
+      cyl.appendChild(f);faces.push(f);
+    });
+    layoutRing();
+  }
+  function layoutRing(){
+    var w=cyl.offsetWidth,r=Math.round((w/2)/Math.tan(Math.PI/n))+60;
+    faces.forEach(function(f,i){f.style.transform="rotateY("+(i*360/n)+"deg) translateZ("+r+"px)"});
+    cyl.dataset.r=r;
+  }
+
+  /* tilt 3D com mouse */
+  function tilt(el,max){
+    if(reduce||!matchMedia("(hover:hover)").matches)return;
+    el.addEventListener("pointermove",function(e){
+      var b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;
+      el.style.transform="perspective(900px) rotateY("+(x*max)+"deg) rotateX("+(-y*max)+"deg)";
+    });
+    el.addEventListener("pointerleave",function(){el.style.transform=""});
   }
   function brl(n){return "R$ "+Number(n).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}
   function hasPrice(p){return p&&p.preco!=null&&p.preco!==""}
@@ -1182,7 +1205,7 @@ var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
   }
   addEventListener("hashchange",route);
   Store.on(function(){
-    renderShop();updateBadge();
+    renderRing();renderShop();updateBadge();
     if(!cartEl.hidden&&cartStep==="cart")renderCart();
     if(isAdm()){if(Admin.ok)renderAdmin();else if(gateState==="loading"||gateState==="none")showAdmin().catch(function(){})}
   });
@@ -1226,6 +1249,7 @@ var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
   function req(){if(!ticking){ticking=true;requestAnimationFrame(frame)}}
   addEventListener("scroll",req,{passive:true});
   addEventListener("resize",function(){layoutRing();req()});
+  renderRing();
   frame();
   if(!reduce)(function loop(){frame();setTimeout(function(){requestAnimationFrame(loop)},0)})&&0;
 
